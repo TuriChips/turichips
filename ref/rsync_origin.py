@@ -71,7 +71,6 @@ def sim(c, mode, lines=4):
     q, master, rsynd, rsynl = (0,) * 6, (0,) * 6, 0, 0
     ev = dict(res=[], shb=[], runt=[], ring_after=None, q_at_runt=None)
     res_w = {}
-    h2_prev = 1                                   # ring is in 11 entering h = 0 (HPHI2 rises at h = 0)
     h2_prev = 0
     for h in range(0, lines * L):
         ck = (h + 1) & 1
@@ -148,7 +147,7 @@ def main():
             if mode == 'lagB' and shb != [exp]:
                 flag = '  <-- differs from 3c+6'
             segs = phi0_segs(rw)
-            if flag or rn or c in (0, 1, 2, 74):
+            if flag or rn or c in (0, 1, 2, 74, 75):
                 print('  %2d  %d         %-5s %-36s %-36s %s%s' % (c, (6 * c + 6) % 8, rn, shb, res, sorted(segs), flag))
             bad += bool(flag)
         print()

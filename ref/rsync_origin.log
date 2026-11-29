@@ -4,6 +4,7 @@ mode win:
    1  4         False [9.0]                                [(9.0, 2)]                           [3]
    2  2         False [12.0]                               [(12.0, 2)]                          [3]
   74  2         False [228.0]                              [(228.0, 2)]                         [3]
+  75  0         False [231.0]                              [(231.0, 2)]                         [3]
 
 mode lagA:
   c   h0 mod 8  runt?  SHB (CLK from write-line origin)    RESPHI0 starts (CLK, width halves)   Phi0 half-periods
