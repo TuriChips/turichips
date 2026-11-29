@@ -133,7 +133,7 @@ def chain(halves=4 * 456, q0=(0,) * 6, ring_off=0, div_state=(0, 0, 0, 0)):
 def phi2_table():
     """Origin = first half of counter state 000000 (CLK-bus rising edge).
     Returns the Phi0 fall and rise halves within one line, checked for every
-    ring phase (odd offsets: HPHI2 starts in a CLK = 1 half), counter start
+    ring phase (ring offsets 0,2,4,6: HPHI2 starts in a CLK = 1 half), counter start
     state and divider start state."""
     seen = set()
     for ring_off in (0, 2, 4, 6):
