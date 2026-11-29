@@ -79,3 +79,84 @@ if __name__ == '__main__':
     for qf in (0, 1):
         for w in (1, 2, 3, 4):
             print(f'  Q1b forced to {qf}, pulse {w} half(s):', per_line(w, qf))
+
+
+# ---------------------------------------------------------------------------
+# Section 4.2 Phi2 edge: the whole END -> RSYND -> RESPHI0 -> divider chain.
+# Read from LD s1 400-dpi (Igris, turichips#67, 2026-11-29):
+#   * DIR counter stages: first pass gate on HPHI1, second on HPHI2 (input-side
+#     tap on the HPHI1 line), so the counter state Q changes in HPHI2.
+#   * Reset NOR(ERR, RSYNL, END) -> HPHI1 pass gate + inverter = RSYND
+#     -> HPHI2 pass gate + inverter -> latch = counter reset (DIR NOR input).
+#   * RESPHI0 = RSYND . HPHI2.
+#   * HPHI1/HPHI2: FI twisted ring on the divider's CLK bus, each high 1 CLK
+#     in 4, starting in a CLK = 1 half, 2 CLK apart (ref/hphi_ring.log).
+#   * PP pad driver: input -> A -> G -> pull-up gate, input -> G -> pull-down
+#     gate, so Phi0 = PP input (non-inverting); D3: Phi2 = Phi0.
+# Half numbering as in run(): CLK = t & 1.
+
+def nxt(q):
+    """One HSync counter step, Q1..Q6 as a tuple; new Q1 = XNOR(Q5, Q6)."""
+    return (int(q[4] == q[5]),) + q[:5]
+
+
+def _state(count):
+    q = (0,) * 6
+    for _ in range(count):
+        q = nxt(q)
+    return q
+
+
+END_Q, ERR_Q = _state(56), (1,) * 6
+assert END_Q == (0, 1, 0, 1, 0, 0)  # LD label 12 octal, section 4.1
+
+
+def chain(halves=4 * 456, q0=(0,) * 6, ring_off=0, div_state=(0, 0, 0, 0)):
+    """Returns (q per half, RESPHI0 set, Phi0 per half)."""
+    q, master, rsynd, rst = q0, q0, 0, 0
+    qs, res = [], set()
+    for t in range(halves):
+        ph = (t - ring_off) % 8
+        h2, h1 = ph in (1, 2), ph in (5, 6)       # each starts in a CLK = 1 half
+        if h1:
+            master = nxt(q)
+            rsynd = int(q in (END_Q, ERR_Q))      # RSYNL = 0: no RSYNC write here
+        if h2:
+            rst = rsynd
+            q = (0,) * 6 if rst else master
+            if rsynd:
+                res.add(t)
+        qs.append(q)
+    return qs, res, run(halves, state=div_state, res_set=res)
+
+
+def phi2_table():
+    """Origin = first half of counter state 000000 (CLK-bus rising edge).
+    Returns the Phi0 fall and rise halves within one line, checked for every
+    ring phase (odd offsets: HPHI2 starts in a CLK = 1 half), counter start
+    state and divider start state."""
+    seen = set()
+    for ring_off in (0, 2, 4, 6):
+        for c in (0, 5, 30, 56):
+            for ds in [(0, 0, 0, 0), (1, 1, 1, 1), (0, 1, 0, 1), (1, 0, 1, 0)]:
+                qs, res, o = chain(q0=_state(c), ring_off=ring_off, div_state=ds)
+                zeros = [t for t in range(1, len(qs)) if qs[t] == (0,) * 6 and qs[t - 1] != (0,) * 6]
+                org = zeros[1]                     # line 2
+                assert zeros[2] - org == 456       # 57 states x 8 halves
+                assert org in res and org + 1 in res and org & 1 == 1
+                assert qs[org - 1] == END_Q and len({qs[t] for t in range(org, org + 456)}) == 57
+                falls = tuple(t - org for t in range(org, org + 456) if o[t - 1] and not o[t])
+                rises = tuple(t - org for t in range(org, org + 456) if o[t] and not o[t - 1])
+                seen.add((falls, rises))
+    assert len(seen) == 1, seen
+    return seen.pop()
+
+
+if __name__ == '__main__':
+    falls, rises = phi2_table()
+    print('Phi2 edges from the SHB origin (counter reset), all ring/counter/divider start states agree:')
+    print('  falls (halves):', falls[:4], '...', falls[-2:], ' count', len(falls))
+    print('  rises (halves):', rises[:4], '...', rises[-2:], ' count', len(rises))
+    assert falls == tuple(range(0, 456, 6)) and rises == tuple(range(3, 456, 6))
+    print('  => Phi2 falls on the CLK rising edge that starts colour clock 3k (k = 0..75),')
+    print('     rises at the middle of colour clock 3k + 1; high for colour clock 3k + 2.')
