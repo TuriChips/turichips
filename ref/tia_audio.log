@@ -1,0 +1,66 @@
+# pol=0 qclk=0 out=q9; period = output-bit period in shift ticks (before the AUDF divider)
+# column 'F+1' multiplies it: period in audio-clock ticks = period * (AUDF+1) (AUDF divider internals UNREAD, assumed /(F+1))
+AUDC= 0 periods(from 3 starts)=[1]
+   AUDF= 0: period=   1 ticks; first 2 periods: 00
+   AUDF= 1: period=   2 ticks; first 2 periods: 0000
+   AUDF=31: period=  32 ticks; first 2 periods: 0000000000000000000000000000000000000000000000000000000000000000
+AUDC= 1 periods(from 3 starts)=[1, 2]
+   AUDF= 0: period=   1 ticks; first 2 periods: 00
+   AUDF= 1: period=   2 ticks; first 2 periods: 0000
+   AUDF=31: period=  32 ticks; first 2 periods: 0000000000000000000000000000000000000000000000000000000000000000
+AUDC= 2 periods(from 3 starts)=[1, 31]
+   AUDF= 0: period=   1 ticks; first 2 periods: 00
+   AUDF= 1: period=   2 ticks; first 2 periods: 0000
+   AUDF=31: period=  32 ticks; first 2 periods: 0000000000000000000000000000000000000000000000000000000000000000
+AUDC= 3 periods(from 3 starts)=[1, 31]
+   AUDF= 0: period=   1 ticks; first 2 periods: 00
+   AUDF= 1: period=   2 ticks; first 2 periods: 0000
+   AUDF=31: period=  32 ticks; first 2 periods: 0000000000000000000000000000000000000000000000000000000000000000
+AUDC= 4 periods(from 3 starts)=[2]
+   AUDF= 0: period=   2 ticks; first 2 periods: 1010
+   AUDF= 1: period=   4 ticks; first 2 periods: 11001100
+   AUDF=31: period=  64 ticks; first 2 periods: 111111111111111111111111111111110000000000000000000000000000000011111111111111111111111111111111...
+AUDC= 5 periods(from 3 starts)=[2]
+   AUDF= 0: period=   2 ticks; first 2 periods: 0101
+   AUDF= 1: period=   4 ticks; first 2 periods: 00110011
+   AUDF=31: period=  64 ticks; first 2 periods: 000000000000000000000000000000001111111111111111111111111111111100000000000000000000000000000000...
+AUDC= 6 periods(from 3 starts)=[31]
+   AUDF= 0: period=  31 ticks; first 2 periods: 00000000000001111111111111111110000000000000111111111111111111
+   AUDF= 1: period=  62 ticks; first 2 periods: 000000000000000000000000001111111111111111111111111111111111110000000000000000000000000011111111...
+   AUDF=31: period= 992 ticks; first 2 periods: 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+AUDC= 7 periods(from 3 starts)=[31]
+   AUDF= 0: period=  31 ticks; first 2 periods: 01110101000010010110011111000110111010100001001011001111100011
+   AUDF= 1: period=  62 ticks; first 2 periods: 001111110011001100000000110000110011110000111111111100000011110011111100110011000000001100001100...
+   AUDF=31: period= 992 ticks; first 2 periods: 000000000000000000000000000000001111111111111111111111111111111111111111111111111111111111111111...
+AUDC= 8 periods(from 3 starts)=[55]
+   AUDF= 0: period=  55 ticks; first 2 periods: 101111110010011010100110011000000011000110010100011010010111111001001101010011001100000001100011...
+   AUDF= 1: period= 110 ticks; first 2 periods: 110011111111111100001100001111001100110000111100001111000000000000001111000000111100001100110000...
+   AUDF=31: period=1760 ticks; first 2 periods: 111111111111111111111111111111110000000000000000000000000000000011111111111111111111111111111111...
+AUDC= 9 periods(from 3 starts)=[31]
+   AUDF= 0: period=  31 ticks; first 2 periods: 11110110100110000011100100010101111011010011000001110010001010
+   AUDF= 1: period=  62 ticks; first 2 periods: 111111110011110011000011110000000000111111000011000000110011001111111100111100110000111100000000...
+   AUDF=31: period= 992 ticks; first 2 periods: 111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111...
+AUDC=10 periods(from 3 starts)=[31]
+   AUDF= 0: period=  31 ticks; first 2 periods: 00000000000000000011111111111110000000000000000001111111111111
+   AUDF= 1: period=  62 ticks; first 2 periods: 000000000000000000000000000000000000111111111111111111111111110000000000000000000000000000000000...
+   AUDF=31: period= 992 ticks; first 2 periods: 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+AUDC=11 periods(from 3 starts)=[1]
+   AUDF= 0: period=   1 ticks; first 2 periods: 00
+   AUDF= 1: period=   2 ticks; first 2 periods: 0000
+   AUDF=31: period=  32 ticks; first 2 periods: 0000000000000000000000000000000000000000000000000000000000000000
+AUDC=12 periods(from 3 starts)=[1, 2]
+   AUDF= 0: period=   1 ticks; first 2 periods: 00
+   AUDF= 1: period=   2 ticks; first 2 periods: 0000
+   AUDF=31: period=  32 ticks; first 2 periods: 0000000000000000000000000000000000000000000000000000000000000000
+AUDC=13 periods(from 3 starts)=[1, 2]
+   AUDF= 0: period=   1 ticks; first 2 periods: 00
+   AUDF= 1: period=   2 ticks; first 2 periods: 0000
+   AUDF=31: period=  32 ticks; first 2 periods: 0000000000000000000000000000000000000000000000000000000000000000
+AUDC=14 periods(from 3 starts)=[1, 31]
+   AUDF= 0: period=   1 ticks; first 2 periods: 00
+   AUDF= 1: period=   2 ticks; first 2 periods: 0000
+   AUDF=31: period=  32 ticks; first 2 periods: 0000000000000000000000000000000000000000000000000000000000000000
+AUDC=15 periods(from 3 starts)=[1, 31]
+   AUDF= 0: period=   1 ticks; first 2 periods: 00
+   AUDF= 1: period=   2 ticks; first 2 periods: 0000
+   AUDF=31: period=  32 ticks; first 2 periods: 0000000000000000000000000000000000000000000000000000000000000000
