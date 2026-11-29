@@ -160,3 +160,63 @@ if __name__ == '__main__':
     assert falls == tuple(range(0, 456, 6)) and rises == tuple(range(3, 456, 6))
     print('  => Phi2 falls on the CLK rising edge that starts colour clock 3k (k = 0..75),')
     print('     rises at the middle of colour clock 3k + 1; high for colour clock 3k + 2.')
+
+
+# ---------------------------------------------------------------------------
+# Section 4.2 / 6.2: the line origin after an RSYNC write (Igris, turichips#67).
+# Halves h relative to the current origin; even h = CLK = 1 half (section 4.2).
+# HPHI ring (ref/hphi_ring.py reading): state (Q1, Q2) steps on each CLK rising
+# edge (even h) as Q1' = ~Q2, Q2' = Q1, i.e. 00 -> 10 -> 11 -> 01 -> 00;
+# HPHI1 = state 00, HPHI2 = state 11. RSYN (write decode 03) forces 00 while
+# high: halves 6c+6 .. 6c+8 for a write in cycle c (Phi2 low after the fall),
+# released at the Phi0 rise. RSYNL is set by RSYN and cleared at ring state 11.
+# Reset NOR(ERR, RSYNL, END) -> RSYND in HPHI1 -> counter reset / SHB / RESPHI0
+# in HPHI2 (section 4.1).
+
+def rsync_origin(c, halves=4 * 456):
+    """Return (new origin half relative to the line's origin, Phi0 falls after it
+    relative to it, set of Phi0 half-period lengths from line 0 on)."""
+    ring = (1, 1)                        # at h = 0 the ring is in 11 (HPHI2, origin)
+    q, master, rsynd, rsynl = (0,) * 6, (0,) * 6, 0, 0
+    base = 2 * 456                       # write in line 2; the END at 456 has line-locked Phi0
+    strobe = {base + 6 * c + 6, base + 6 * c + 7, base + 6 * c + 8}
+    res, origin = set(), None
+    for h in range(halves):
+        if h > 0 and h % 2 == 0:
+            ring = (1 - ring[1], ring[0])
+        if h in strobe:
+            ring, rsynl = (0, 0), 1
+        h1, h2 = ring == (0, 0), ring == (1, 1)
+        if h2:
+            rsynl = 0
+        if h1:
+            master = nxt(q)
+            rsynd = int(q in (END_Q, ERR_Q) or rsynl)
+        if h2:
+            if rsynd:
+                res.add(h)
+                if origin is None and h > base + 6 * c + 6:
+                    origin = h
+            q = (0,) * 6 if rsynd else master
+    # run() has CLK = 1 on odd halves, so shift by one half (t = h + 1).
+    o = run(halves + 457, res_set={t + 1 for t in res}, state=(0, 1, 0, 1))
+    falls = [t - origin - 1 for t in range(origin + 1, origin + 457) if o[t - 1] and not o[t]]
+    segs, n = [], 1
+    for a, b in zip(o[500:], o[501:]):
+        if a == b:
+            n += 1
+        else:
+            segs.append(n); n = 1
+    return origin - base, falls, set(segs[1:])
+
+
+if __name__ == '__main__':
+    print('RSYNC written in cycle c (Phi2 fall at CLK 3c+3): new origin, all c = 0..75')
+    seen = set()
+    for c in range(76):
+        org, falls, segs = rsync_origin(c)
+        assert org == 6 * c + 12, (c, org)
+        assert all(f % 6 == 0 for f in falls) and len(falls) >= 75, (c, falls[:5])
+        assert segs == {3}, (c, segs)
+        seen.add(org - (6 * c + 6))
+    print('  new origin = write fall + %s halves (= CLK 3c + 6); Phi2 falls stay at new origin + 3k, every Phi0 half-period 1.5 CLK: ok' % seen)
