@@ -29,15 +29,16 @@ halves 6c+6 .. 6c+8 for a write in CPU cycle c (cycle numbering of section 4.2).
 """
 
 
-def pulses(hm, c, halves=456 * 2, hm_changes=None):
+def pulses(hm, c, halves=456 * 2, hm_changes=None, q0=15):
     """Extra-clock pulse halves (start half of each HPHI1 with L = 1) for one object
     with HMxx D7-D4 = hm (0..15), HMOVE written in CPU cycle c of line 0.
-    hm_changes: {half: new hm} to model a rewrite."""
+    hm_changes: {half: new hm} to model a rewrite.
+    q0: counter value (master and slave) at reset; spec section 5 sets 15."""
     strobe = {6 * c + 6, 6 * c + 7, 6 * c + 8}
     sl = 0          # strobe latch
     d1 = x = 0      # SEC D1: master, output (SEC = x)
-    q = 15          # counter at rest
-    qm = 15
+    q = q0          # counter after rst: 15 = rest (spec section 5)
+    qm = q0
     L, nor2, md = 0, 1, 0   # rest state: L = 0, so NOR2 = 1
     out = []
     for h in range(halves):
@@ -87,3 +88,10 @@ if __name__ == '__main__':
     # timing table: CLK of first and last pulse for HM ^ 8 = n, write cycle c
     print('  first pulse CLK by write cycle c (any HM with HM^8 >= 1): ',
           {c: pulses(7, c)[0] // 2 for c in range(8)})
+    # reset value of the counter (spec section 5, turichips#72): HMOVE in line 0
+    # right after rst, 3 lines simulated, HM 0..15 x write cycle 0..75
+    print('reset value of the ripple counter: exceptions over 3 lines (spec section 5 sets 15)')
+    for q0 in range(16):
+        bad = [c for c in range(76) for hm in range(16)
+               if len(pulses(hm, c, halves=456 * 2 * 3, q0=q0)) != hm ^ 8]
+        print(f'  q0 = {q0:2}: {len(bad):3} exceptions' + (f', write cycles {min(bad)}..{max(bad)}' if bad else ''))
