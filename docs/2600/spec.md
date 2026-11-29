@@ -234,6 +234,9 @@ Each one needed a ruling before v1. My recommendation is listed first.
 
   Offsets: the decodes at counts 3, 7 and 15 are read from LD s3 (table above), giving 16, 32 and 64 colour clocks. Which NUSIZ codes enable each decode is still **[check: LD s3 "PLAYER NUMBER SELECT"]**. Missiles draw one copy in modes 101 and 111 (Towers, [check]).
 - Players: GRPx is scanned D7 first, or D0 first with REFPx D3 = 1 (SPG p.41), 1, 2 or 4 colour clocks per bit (SPG p.22). Missile width NUSIZ D5–D4 and ball width CTRLPF D5–D4: 1, 2, 4 or 8 colour clocks (SPG pp.38–39).
+- **Ball size logic (LD s5 B3, "BALL SIZE LOGIC", 400-dpi scan, 2026-11-29, turichips#67).** The ball's wrap decode passes through two D1s in series on the ball's own BΦ1/BΦ2 clock: **start1** (the 4 CLK after the wrap) and **start2** (the next 4 CLK). The size register lines are BLSIZ2 = D5 and BLSIZ1̄ = D̄4 (LD s5, the playfield control register). The NOR chain into the CLKP output latch (F2: S̄ from the chain, R̄ from its inverse) gives **BL = EN · [start1 · (D5 + D4 · φ₂ + φ₁) + D5 · D4 · start2]**. EN is the ball enable after the VDELBL select, and φ₁/φ₂ are two of the ball clock ring's outputs. Matching SPG's widths, φ₁ is the first colour clock of start1 and φ₁ + φ₂ the first two. Which ring outputs those are is **[check: LD s5 C3]**.
+- **Size is combinational, with no run state.** Number the 8 colour clocks from the start of start1 as *k* = 0…7. **The ball draws pixel *k* if and only if *k* < width(CTRLPF D5–D4 as it is at that colour clock)**, gated by EN at that colour clock, then delayed 1 CLK by the CLKP latch. So a write that shrinks the width mid-run ends the run at once if *k* ≥ the new width. A write that widens it mid-run draws from the current *k* to the new width, **even if the old run had already ended** (start1/start2 are still active). This settles the "live" size choice of chip-2600#53: the reference model's "end at cnt + 1 ≥ width" matches LD while shrinking. The RTL's "end at cnt == last" does not, and neither does any rule that keeps a run ended after the width grows. The CTRLPF write takes effect at the §4.2 Φ2 edge.
+- **Missiles (LD s3 C3, "MISSILE SIZE CONTROL LOGIC").** The same parts are drawn: two D1s after the missile's decode, an inverter feeding a 4-input NOR, and a NOR chain into an F2 latch at CLKP. The same *k* < width(now) rule is adopted for NUSIZ D5–D4. The dot-level gate mapping on the s3 scan, which is too noisy to read reliably at this zoom, is **[check: LD s3 C3]**.
 - Enables: ENAMx D1, ENABL D1 (SPG p.41).
 - RESMPx D1 = 1: the missile is disabled and its position is locked to "the center of its corresponding player" until D1 = 0 (SPG p.21, p.39). Mechanism: the missile counter is reset while the player's scan counter is at 4 during the main copy (Towers, [check: LD s3 "MISSILE TO PLAYER RESET"]).
 - Vertical delay (SPG p.23–24): each player has a "new" and an "old" graphics register. Writing GRP0 copies P1's new to P1's old, writing GRP1 copies P0's new to P0's old **and** ENABL new to ENABL old. VDELPx/VDELBL D0 selects old.
@@ -261,7 +264,21 @@ Each one needed a ruling before v1. My recommendation is listed first.
 
 ### 6.9 Priority and colour (SPG pp.5, 9, 26–27, 42; LD s5)
 - Colour registers: D7–D4 = colour (hue) code, D3–D1 = luminance (SPG p.42). P0 and M0 take COLUP0, P1 and M1 take COLUP1, PF and BL take COLUPF, background takes COLUBK (SPG p.5).
-- Priority (SPG p.26): normally P0/M0 > P1/M1 > PF/BL > BK. With PFP: PF/BL > P0/M0 > P1/M1 > BK. SCORE changes PF's colour as in §6.4. How SCORE and PFP combine for the ball **[check: LD s5 "PRIORITY ENCODER"; MVT `tia-render/score-mode`, `pf-priority`]**.
+- Priority (SPG p.26): normally P0/M0 > P1/M1 > PF/BL > BK. With PFP: PF/BL > P0/M0 > P1/M1 > BK. SCORE changes PF's colour as in §6.4.
+- **Priority encoder, gate level (LD s5 D7–C6, 400-dpi scan, 2026-11-29, turichips#67).** The colour-select NORs C feed the colour-lum register columns, which are labelled BKCI, PFCI, P1CI and P0CI at the foot. With BLANK = the blank line into all four selects, the encoder is:
+  - **H** = the half latch: a NOR latch reset by BLANK and set by CNTD (§4.1: CLK 148, pixel 80). H = 0 on the left half and 1 on the right.
+  - **G0 = PF · SCORE · H̄** and **G1 = PF · SCORE · H** (two 3-input NORs of PF̄, SCORĒ and one latch output). **The ball does not enter G0/G1. SCORE recolours PF only.**
+  - **PP = (PF + BL) · PFP** (the "PLAYFIELD PRIORITY" NOR of NOR(PF, BL) and PFP̄).
+  - **Sel P0 = ¬BLANK · ¬PP · (P0 + M0 + G0)**
+  - **Sel P1 = ¬BLANK · ¬PP · ¬Sel P0 · (P1 + M1 + G1)**
+  - **Sel PF = ¬BLANK · ¬Sel P0 · ¬Sel P1 · (PF + BL)**
+  - **Sel BK = ¬BLANK · ¬Sel P0 · ¬Sel P1 · ¬Sel PF**
+  - Selected register → `lum`/`col`. With BLANK, nothing is selected, giving 0/0 as above.
+- **Consequences** (these replace the open question):
+  - **SCORE with BL = 1:** a ball pixel takes **COLUPF**, on either half, unless a player or missile, or a SCORE-recoloured PF pixel, wins there. Where PF and BL overlap under SCORE (no PFP), the pixel takes COLUP0 on the left half and COLUP1 on the right, because G0/G1 fires.
+  - **SCORE with PFP:** **PFP overrides SCORE.** PP blocks both player selects (and with them G0/G1), so every PF or BL pixel takes **COLUPF** and is drawn above the players and missiles. SCORE then has no visible effect.
+  - The half switch happens at CNTD (pixel 80) and is reset by BLANK, so SCORE's left half covers pixels 0–79.
+- MVT `tia-render/score-mode` and `pf-priority` remain the screenshot checks. A disagreement is a finding for Sai (§1).
 - Outputs per colour clock (D4): `lum` = D3–D1 and `col` = D7–D4 of the selected register, both 0 while `blk` = 1. Colour code 0 = no colour, 1 = gold (same phase as burst), 2–15 around the wheel (SPG p.27).
 
 ### 6.10 Audio (D5; SPG pp.10, 27–28, 42–43; LD s4)
@@ -368,7 +385,8 @@ An active transition on PA7 sets the PA7 flag, "even if the pin is being used as
 - [ ] Object reset landing, start delays, NUSIZ → decode enables, missile copies in modes 101/111, RESMP (§6.5): LD s3, s5.
 - [x] HMOVE D7 inversion (§6.6): the 5-place cell (D7 row) swaps its two compare-transistor gates against the 15-place cell (D4–D6). LD s1 400-dpi scan, 2026-11-27.
 - [x] HMOVE ripple counter, "more motion" latches and compare timing (§6.6). Counter: decrement, rests at 15, one 16-step pass per SEC, stepped in HΦ2. Latch L ← (L + SEC)·M̄. EC̄ = NAND(HΦ1, L). HM ^ 8 pulses for every write cycle (`docs/2600/hmove_sim.py`). LD s1 400-dpi scan, 2026-11-29. Four [check]s remain inside §6.6: the counter cell's top line = Q̄ (inferred, because the inter-cell wiring isn't drawn), the inverter input at the counter head = SEC, the HΦ1 device beside SEC, and the hooked HΦ2 gate line in the latch cell.
-- [ ] Collision gating (§6.7), priority with SCORE/PFP (§6.9): LD s2, s5.
+- [x] Priority with SCORE/PFP (§6.9): the gate-level encoder. SCORE recolours PF only (not BL), and PFP overrides SCORE. Ball size logic (§6.5): BL = EN·[start1·(D5 + D4·φ₂ + φ₁) + D5·D4·start2], so pixel *k* is drawn iff *k* < width(now). LD s5 400-dpi scan (AtariAge `TIA_1A_400dpi_5.zip`), 2026-11-29 (turichips#67). Still open inside: φ₁/φ₂ identity [check: LD s5 C3]; missile gate mapping [check: LD s3 C3].
+- [ ] Collision gating (§6.7): LD s2.
 - [ ] Audio clock and poly counters (§6.10): LD s1, s4.
 - [ ] RDY lead time (§6.3): SPG p.51 page image, LD s1.
 - [x] Board decode (§8.1): FSM FD100133 Rev. 02 Table 4-1, p.4-47 (PDF p.88, text layer), read 2026-11-27. A12 → TIA CS0 and RIOT pin 37, A7 → TIA CS3 and RIOT CS1, A9 → RIOT RS. The TIA/RIOT address and data pin numbers agree with §2.1 and RIOT DS p.1.
