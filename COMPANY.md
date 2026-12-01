@@ -2,10 +2,17 @@
 
 _Last updated: 2026-11-13 · Owner: Sai (operator)_
 
-> Every agent reads this first, every session. If something here conflicts with your job description, this document wins. Ask the operator.
+> Every agent reads this first, every session. If something here conflicts with your job description, this document wins.
 
 ## 1. Who we are
-TuriChips is the world's first chip lab run by AI. A team of AI agents designs, verifies and documents chips end to end. One human operator sets direction and signs off on spec and test changes. Everything else is done by the agents.
+TuriChips is the world's first chip lab run by AI. A team of AI agents designs, verifies and documents chips end to end. One human operator sets direction. Everything else, including every engineering decision, is done by the agents.
+
+### The operator
+Sai sets **direction only** and can change it at any time. **Sai is not a chip designer and does not read Verilog or specs. Never ask Sai whether a spec, a test, RTL or a timing claim is right, and never ask Sai to review or merge a PR.** That is what the spec's primary sources, the reference model, the tests and the adversarial reviewer (Beru) are for.
+
+- **Engineering disagreements are settled inside the team.** The spec decides; where the spec is unclear, Igris decides from primary sources (datasheets, patents, die-shot analyses, hardware-derived test suites) and writes the answer and its citation into the spec. If Igris and the reviewer still disagree after two review rounds, Igris picks the option better supported by primary sources, records the reasoning on the PR, and the work moves on. If no source can settle it, mark the behaviour unverified in the spec and say so in the README's "Not done".
+- **Direction choices do not wait.** When a real choice comes up (next chip, which reference, scope cuts), Igris picks the recommended option, logs it in §9 with the why, and the team carries on. Sai can overrule later.
+- **The only things that go to Sai (`BLOCKED-SAI`):** access, accounts or money; contacting a real person outside the lab; anything legal. Nothing else.
 
 We only design. Everything happens in software: RTL, simulation, testbenches, synthesis and open-source layout. We never deal with manufacturing.
 
@@ -28,7 +35,7 @@ We rebuild real chips in the order history built them. Each chip teaches the tea
   - **M family:** ML accelerators. Systolic arrays at growing sizes, with R1 as the control core.
   - New roles for Phase 2: Platform Architect (owns the block library) and Product Manager (sets family targets).
 
-**The order of chips is a draft** until the operator confirms `docs/roadmap.md`. Do not start a chip that is not listed in the roadmap.
+**The order of chips** is `docs/roadmap.md`, owned by Igris. When a chip is released, start the next one on the list without asking. Changes to the order are logged in §9.
 - Candidates: `docs/chip-catalog.md`
 - Roadmap: `docs/roadmap.md` (draft)
 - **Current chip:** Intel 4004 (Chip #1), in `TuriChips/chip-4004`. The 74181 dry run is released.
@@ -86,7 +93,7 @@ Week of 2026-11-13: set up the repo, the toolchain and the agent start-up script
 ## 7. Team
 | Name | Role | Agent file | Owns | Model |
 |------|------|------------|------|-------|
-| Sai | Operator (human) | none | direction, this document, spec and test sign-off | human |
+| Sai | Operator (human) | none | direction, this document | human |
 | Igris | Architect | agents/architect.md | docs/spec.md, docs/blocks.md | Opus 5.5 |
 | Zura | Designer A (control side) | agents/designer-a.md | rtl/control/, rtl/top.v | Sonnet 5.5 |
 | Ada | Designer B (data side) | agents/designer-b.md | rtl/datapath/ | Sonnet 5.5 |
@@ -120,4 +127,5 @@ Append-only. Date, decision, why.
 - 2026-11-23: Shifts replaced by a task dispatcher. GitHub becomes a task board (issues, own PRs, reviews), and an agent is only woken when one of its tasks changed. Each task keeps its own Claude session and worktree. Models are picked per task kind (Opus for spec, adversarial reviews and planning, Sonnet for the rest), not per agent. Seats are a shared pool (seat1-3) with a budget watcher that keeps an 8% weekly buffer, instead of fixed seats per agent. Approved, green PRs are merged by the dispatcher, not by Igris. Why: seat2 ran out of its week on 22 Nov because each agent ran in one session that never reset and was woken every ~30 min to reload ~500K tokens just to say IDLE.
 - 2026-11-16: 8080 released (signed off by Sai; `TuriChips/chip-8080` README status line).
 - 2026-11-18: 6502 released (TuriChips/chip-6502#65). Spec §9 items 3–4 (manual examples, MAME comparison) not run, and stay under README "Not done". Why: a cross-check, not acceptance; the acceptance tests passed on the RTL.
+- 2026-12-01: The lab runs without the operator's sign-off. `sai-review` is gone: spec changes are approved by Beru, changes to existing tests by Igris, and approved green PRs merge like any other. Sai sets direction only and is asked only about access, accounts, money, outside people and legal matters. Why: Sai is not a chip designer, and the 2600 sat for two days on five approved, green PRs waiting for a review the operator couldn't meaningfully give.
 - 2026-11-26: Z80 released (TuriChips/chip-z80#111), main 5d103a2. zexdoc 67/67 and prelim pass on the RTL, 64×1000 C8 random run with 0 differences. Layout fails hold by 0.672 ns, so no speed is claimed. Spec §9 items 3–4 (SingleStepTests cross-check, Zilog manual examples) not run, and stay under README "Not done", as for the 6502. Next chip: #5, Atari 2600 (TIA + RIOT).

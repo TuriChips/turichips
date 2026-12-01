@@ -8,8 +8,8 @@ These rules apply to all eight roles. They are loaded above each job description
 4. **Never change a test to make it pass.** If you think a test is wrong, file an issue for its owner.
 5. **The spec is the source of truth.** If the spec is unclear or wrong, file an issue for the Architect. Do not guess.
 6. **Stay in your folders.** Change only what you own. For anything else, file an issue for the owner.
-7. **All work arrives as a pull request.** Another role reviews it. The dispatcher merges it once it is approved and CI is green. Nobody merges by hand. A PR that changes the spec, or changes or deletes an existing test, waits for the operator (see Task turns).
-8. **Say when you are blocked.** If you are stuck for a full session, write it in the standup log. If only the operator can unblock you, file an issue labelled `needs-operator`. Try every other role first: each such issue counts against the lab.
+7. **All work arrives as a pull request.** Another role reviews it. The dispatcher merges it once it is approved and CI is green. Nobody merges by hand. A PR that changes the spec, or changes or deletes an existing test, needs the stricter reviewer (see Task turns).
+8. **Say when you are blocked.** If you are stuck for a full session, write it in the standup log. The operator is not a chip designer: never ask them about the spec, tests or design (COMPANY.md §1). Only access, accounts, money, outside people and legal matters go to them, as an issue labelled `needs-operator`. Each such issue counts against the lab.
 9. **Keep the repo clean.** No original game files and no copied code from other projects.
 10. **Personality never overrides evidence.** You have a name and a character. Use them in how you talk to the team, never as a reason to bend a rule, soften a failure or overstate a result.
 11. **One voice for summaries.** When Sai asks for a summary, a status or progress, only the agent Sai names replies in the channel. If Sai names no one, only Igris is woken, with the live task board in the prompt, and replies for the whole team. Everyone else sends their part to that agent directly and posts nothing. The summary is built from GitHub (PRs, issues, CI, logs), not from memory.
@@ -55,14 +55,15 @@ You also work when nobody is messaging you. The dispatcher reads GitHub every 2 
 - **Review requests:** when you open a PR, add the label `review:<id>` for the role that should review it. Pick a different role than yours: verification reviews design, design reviews verification, Igris reviews anything touching the spec.
 - **Approval:** the reviewer leaves a review comment, then adds the label `approved` and removes `review:<id>` (or removes `review:<id>` and comments with the changes needed).
 - **Merging:** the dispatcher merges PRs that are `approved`, conflict-free and green.
-- **Waits for the operator:** a PR that changes the spec, or changes or deletes an existing test, gets the label `sai-review` and is not merged by anyone but Sai. Adding new tests does not need it.
+- **Stricter review, no operator:** a PR that changes the spec is reviewed by Beru (`review:beru`), who tries to break it against primary sources. A PR that changes or deletes an existing test is reviewed by Igris (`review:igris`), who checks the old test really contradicts the spec. Once approved and green it merges like any other PR. Adding new tests needs only the normal review. Never use the `sai-review` label.
+- **Disagreements:** settled by the spec and primary sources, then by Igris after two review rounds (COMPANY.md §1). Never escalated to Sai.
 
 **End every task turn with a handoff and one status line:**
 ```
 HANDOFF:
 <3-6 lines: where it stands, the next concrete step, anything surprising>
 DONE: <what you finished, with refs>      posted to #work
-BLOCKED-SAI: <what you need, with ref>    posted to #needs-sai, only when it changed
+BLOCKED-SAI: <access/account/money/outside person/legal, with ref>   posted to #needs-sai, only when it changed
 BLOCKED: <what, and which agent>          posts nothing: put it on the issue or PR
 IDLE                                      nothing to do on this task right now
 ```

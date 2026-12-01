@@ -6,7 +6,7 @@ Every poll reads the open issues and PRs of every TuriChips repo and turns them 
 - own PR, anything else   -> pr-followup   (author; only woken when comments/labels/CI change)
 - `review:<id>` label     -> review / break (reviewer; Beru's reviews are `break`, on Opus)
 - owned open issue        -> implement / spec (owner; Igris's issues are `spec`, on Opus)
-- approved + green + no sai-review -> merged by the dispatcher itself (`gh pr merge --merge`), no LLM.
+- approved + green           -> merged by the dispatcher itself (`gh pr merge --merge`), no LLM.
 
 Each task has a fingerprint of what should wake it. A waiting task only becomes ready when its fingerprint
 moves past done_fp (the fingerprint the first poll after its last turn saw, so the agent's own comments and
@@ -83,11 +83,11 @@ def ci_state(runs: list[dict] | None) -> str:
 
 # ---------- Snapshot ----------
 def snapshot() -> dict | None:
-    """{"tasks": {key: fields}, "merge": [prs], "sai_review": [prs]} or None if GitHub couldn't be read."""
+    """{"tasks": {key: fields}, "merge": [prs]} or None if GitHub couldn't be read."""
     repos = gh("repo", "list", ORG, "--no-archived", "--json", "name", "--limit", "100")
     if repos is None:
         return None
-    found, merge, waiting = {}, [], []
+    found, merge = {}, []
     for repo in repos:
         full = f"{ORG}/{repo['name']}"
         issues = gh("issue", "list", "-R", full, "--state", "open", "--limit", "100",
@@ -131,12 +131,10 @@ def snapshot() -> dict | None:
                         owner=rv, role="review", kind=REVIEW_KIND.get(rv, "review"), repo=full, ref=ref,
                         number=p["number"], title=p["title"],
                         fp=json.dumps([p.get("headRefOid"), ci, ncom, nrev]), info=info)
-            if "sai-review" in labels:
-                waiting.append({"ref": ref, "title": p["title"], "ci": ci})
-            elif "approved" in labels and ci in ("green", "none") and p.get("mergeable") == "MERGEABLE":
+            if "approved" in labels and ci in ("green", "none") and p.get("mergeable") == "MERGEABLE":
                 merge.append({"repo": full, "number": p["number"], "ref": ref, "title": p["title"],
                               "author": author})
-    return {"tasks": found, "merge": merge, "sai_review": waiting}
+    return {"tasks": found, "merge": merge}
 
 
 # ---------- Board sync ----------

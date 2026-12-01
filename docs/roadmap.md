@@ -1,12 +1,12 @@
 # Roadmap
 
-Status: **draft.** Order and dates are proposals, to be confirmed by the operator. Chip details live in `docs/chip-catalog.md`.
+Status: **in force**, owned by Igris. The operator can change it at any time; changes are logged in COMPANY.md §9. Chip details live in `docs/chip-catalog.md`.
 
 The lab runs in two phases:
 1. **Phase 1: Historic rebuilds.** Rebuild real chips in the order history made them, to learn what each generation learned.
 2. **Phase 2: Our own designs, in families.** A block library, plus families of chips built from it, each with its own targets.
 
-Rule: a chip starts only when the one before it in the list is released, or the operator says otherwise.
+Rule: a chip starts as soon as the one before it in the list is released, without asking anyone, unless the operator says otherwise.
 
 ---
 
