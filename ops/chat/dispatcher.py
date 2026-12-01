@@ -40,7 +40,6 @@ REVIEW_TOOLS_OFF = ["Edit", "Write", "NotebookEdit", "Bash(git push:*)", "Bash(g
 BREAK_TOOLS_OFF = ["Bash(git push:*)"]
 
 running: dict[str, str] = {}             # agent -> task key
-sai_queue: list[dict] = []
 _ctx: dict = {}
 _last_tick = 0.0
 
@@ -89,7 +88,8 @@ def task_prompt(t: dict, where: str, brief: str, nudge: str = "") -> str:
         "then exactly one status line, nothing after it:\n"
         "HANDOFF:\n<3-6 lines: where it stands, the next concrete step, anything surprising>\n"
         "DONE: <what you finished, with PR/issue refs>\n"
-        "BLOCKED-SAI: <what you need from Sai, with ref>  (only Sai can unblock: sai-review, a decision, access)\n"
+        "BLOCKED-SAI: <what you need from Sai, with ref>  (only access, accounts, money, an outside person or legal; "
+        "never spec, tests, design or a review: settle those in the team, COMPANY.md §1)\n"
         "BLOCKED: <what, and which agent can unblock>\n"
         "IDLE  (nothing to do on this task right now)"
     )
@@ -99,8 +99,9 @@ def plan_prompt() -> str:
     hint = db.kv_get("plan_hint", "") or "nothing on the board can move."
     return (
         "[task turn] Plan the queue\nThe dispatcher woke you because the team is quiet. The supervisor's read: "
-        f"{hint}\nIf the chip is waiting on Sai's decisions, look for real work that doesn't depend on them "
-        "(testbenches, reference models, tooling, docs for settled parts) before you call it IDLE.\n\n"
+        f"{hint}\nSai is not a chip designer and does not make engineering or ordering calls: if something looks "
+        "like it waits on a decision, make it yourself from primary sources, log it, and queue the work "
+        "(COMPANY.md §1). Look for real work (testbenches, reference models, tooling, docs) before IDLE.\n\n"
         f"## Board\n{board_text()}\n\n## Roadmap (origin/main)\n{_show('docs/roadmap.md')[:8000]}\n\n"
         f"## Recent company log\n{_log_lines(log.recent(30))}\n\n"
         "Fill the queue with real, next-step work for the current chip: issues titled '<Name>: <task>' in the "
@@ -248,8 +249,6 @@ async def poll():
     snap = await asyncio.to_thread(tasks.snapshot)
     if snap is None:
         return
-    sai_queue[:] = snap["sai_review"]
-    sai_review_digest()
     changed = tasks.sync(snap["tasks"])
     for pr in snap["merge"]:
         await merge(pr)
@@ -420,24 +419,26 @@ def supervisor_prompt() -> str:
                      f"{t['ref'] or ''} {t['title']}\n  last result: {_status_line(t)}\n"
                      f"  handoff: {(t['handoff'] or '(none)')[:500]}"
                      + ("\n  (already woken twice with no progress: don't pick it)" if nudges >= DISPATCH["max_nudges"] else ""))
-    sai_prs = "\n".join(f"- {p['ref']} {p['title']}" for p in sai_queue) or "(none)"
     sai_said = "\n".join(f"- {datetime.fromtimestamp(e['ts'], IST):%d %b %H:%M}: {e['summary'][:300]}"
                          for e in log.by_kind("sai", 6)) or "(nothing recent)"
     plan_note = "" if can_plan() else "\nThe planner can't run right now (ran recently, or filed nothing twice in a row): don't answer plan.\n"
     return (
-        "You supervise TuriChips, a chip design lab run by AI agents. Sai is the only human (the operator). "
+        "You supervise TuriChips, a chip design lab run by AI agents. Sai is the only human (the operator). Sai is not "
+        "a chip designer: Sai never reviews PRs or decides spec, test, design or ordering questions; Igris decides "
+        "those. Only access, accounts, money, outside people and legal matters wait on Sai. "
         "Right now no agent is working and nothing is queued. Work out why, and what should happen next.\n"
         f"Now: {datetime.now(IST):%a %d %b %H:%M IST}\n\n"
         f"## Parked tasks (each waits until its GitHub item changes)\n{chr(10).join(board) or '(none)'}\n\n"
-        f"## PRs waiting on Sai's review\n{sai_prs}\n\n"
         f"## What Sai said recently\n{sai_said}\n\n"
         f"## Recent company log\n{_log_lines(log.recent(25))}\n{plan_note}\n"
         "Decide one state:\n"
-        '- "work": one or more parked tasks can make real progress now without Sai (the blocker named in its '
+        '- "work": one or more parked tasks can make real progress now without Sai, including tasks parked as '
+        "BLOCKED-SAI on an engineering question or a review, which now belong to the team (or the blocker named in its "
         "last result is gone, or its handoff has a next step nobody else must do first). Put their keys in wake.\n"
         '- "plan": no parked task can move, but the roadmap clearly has more work that is not filed yet and '
         "doesn't depend on anything Sai still has to decide. The planner (Igris) will file it.\n"
-        '- "waiting_on_sai": the next real step on everything needs Sai (a review, a decision, access).\n'
+        '- "waiting_on_sai": the next real step on everything needs Sai (access, accounts, money, an outside '
+        "person, legal). Never for a review, spec, test or design question.\n"
         '- "nothing": nothing is blocked on Sai and there is nothing sensible left to do.\n'
         "Don't wake a task that ended IDLE or BLOCKED unless something has visibly changed for it since.\n\n"
         'Answer with JSON only: {"state": "work|plan|waiting_on_sai|nothing", "wake": ["<key>", ...], '
@@ -488,19 +489,6 @@ async def check(now: float):
     # else: work it can't wake yet (nudge cap) or a planner that ran recently: stay quiet, look again later
 
 
-def sai_review_digest():
-    """Once a day (from sai_digest_hour_ist), list open sai-review PRs in #needs-sai. Nothing if there are none."""
-    now = datetime.now(IST)
-    today = now.strftime("%Y-%m-%d")
-    if now.hour < DISPATCH["sai_digest_hour_ist"] or db.kv_get("sai_digest_day", "") == today:
-        return
-    db.kv_set("sai_digest_day", today)
-    if not sai_queue:
-        return
-    rows = "\n".join(f"- {p['ref']} {p['title']} (CI {p['ci']})" for p in sai_queue)
-    n = len(sai_queue)
-    db.add(NEEDS_SAI, SYSTEM["id"], f"📋 **{n} PR{'' if n == 1 else 's'} waiting on your review** "
-           f"(label `sai-review`):\n{rows}")
 
 
 def start(working, locks, slots):

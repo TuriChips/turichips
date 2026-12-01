@@ -12,7 +12,7 @@ CHANNELS = [
     {"id": "standup", "topic": "Standups: Passed / In progress / Blocked."},
     {"id": "reviews", "topic": "Weekly reviews: what shipped, what slipped, what to do better."},
     {"id": "work", "topic": "Shift log: one line per finished piece of work. /status, /pause, /resume work in any channel."},
-    {"id": "needs-sai", "topic": "Waiting on Sai: sai-review PRs, decisions, access. Plus a daily list of sai-review PRs."},
+    {"id": "needs-sai", "topic": "Waiting on Sai: access, accounts, money, outside people, legal. Nothing about the design."},
 ]
 
 # Dispatcher (dispatcher.py): GitHub becomes tasks on a board; each ready task goes to its owner's persona,
@@ -33,7 +33,6 @@ DISPATCH = {
     "planner_idle_limit": 2,         # planner turns in a row that filed nothing: stop planning, tell Sai
     "stall_seconds": 20 * 60,        # no output from a running turn for this long: warn in #needs-sai (never kill)
     "task_timeout_seconds": 6 * 3600,  # safety net only; long-horizon turns are the point
-    "sai_digest_hour_ist": 10,       # daily list of open sai-review PRs in #needs-sai, first poll after this hour
 }
 
 # Seats: a shared pool, not one seat per agent. Any persona runs on any pool seat; the budget watcher
