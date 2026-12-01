@@ -351,7 +351,7 @@ An active transition on PA7 sets the PA7 flag, "even if the pin is being used as
 - **Bus residue** (*Decision*, proposed): the data bus has no pull-ups, so the model's bus holds the last value any chip or the CPU drove, per bit. A read cycle takes the TIA-driven bits from the TIA and every other bit from the residue (MVT `cpu/floating-bus`, `open-bus`, `partial-drive`).
 - Idle inputs: `swcha_in` = `$FF`, `inpt[5:0]` = 1, `swchb_in` = `$0B` (colour, no switch pressed, both difficulties B [check: SPG p.13 bits]).
 
-### 8.2 Behaviours to test ( C-tests for Titus, random for Beru)
+### 8.2 Behaviours to test (C-tests for Titus, random for Beru)
 - T1 HSync: 228-clock lines, the SHS/RHS/RCB/RHB/CNT/SHB colour clocks, `syn` and `blk` on every clock (§4.1, §6.2).
 - T2 Φ0 = OSC/3 and the Φ2 write edge alignment (§4.2).
 - T3 WSYNC: RDY low from the write to SHB, read-cycle-only halt; RSYNC.
