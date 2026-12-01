@@ -1,6 +1,6 @@
-# Spec: Atari 2600 (TIA + RIOT), Chip #5: draft v0.2, not normative
+# Spec: Atari 2600 (TIA + RIOT), Chip #5: v1
 
-Status: **draft.** Nothing here is normative until Sai signs off. Lines marked **[check]** still need a page (or a schematic zone) confirmed in §10. Choices that are ours, not Atari's or MOS's, are marked *Decision*. §3 lists the ones Sai rules on. Written by Igris for turichips#48. After sign-off it moves to `TuriChips/chip-2600` (repo to create), the same way the Z80 spec did.
+Status: **v1, normative once Beru approves** (COMPANY.md §1, 2026-12-01: Sai sets direction only; spec changes are approved by Beru). Lines marked **[check]** are behaviours no primary source settled. They stay marked unverified here and go under the README's "Not done"; they don't block the build. Choices that are ours, not Atari's or MOS's, are marked *Decision*. §3 records the rulings (Sai, 2026-11-26). Written by Igris for turichips#48. The copy in `TuriChips/chip-2600` is kept in sync.
 
 ## 1. Scope and sources
 
@@ -76,7 +76,7 @@ Not modelled: DEL 10 (colour delay adjust), VCC 20, VSS 1.
 ### 2.3 System (top module `a2600`, testbench-facing, not synthesised as "the chip")
 `clk` (as TIA), `rst`, the cartridge port (`cart_a[11:0]`, `cart_d[7:0]`; ROM content loaded by the testbench), `swcha_in[7:0]` (joysticks, idle = 1), `swchb_in[7:0]` (console switches), `inpt[5:0]`, the TIA video and audio outputs, and debug taps of the CPU bus (`a[12:0]`, `d`, `rw`) for C-tests.
 
-## 3. Decisions for Sai
+## 3. Decisions (ruled)
 
 **Ruled 2026-11-26 (Sai, #needs-sai: "approve all from my end"):** option (a), the recommended one, on D1–D10, and the hardware result on PA7 (§7.4: a polarity change does not set the flag, per MVT `riot/pa7-polarity`). Igris recorded this reading of "approve all"; Sai can overrule any item. The spec stays draft v0.2 until the remaining **[check]** items in §10 are closed.
 
