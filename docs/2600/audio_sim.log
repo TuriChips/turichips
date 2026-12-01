@@ -1,0 +1,29 @@
+# SPG p.43 closure, LD s4 reading of spec 6.10 (all 512 start states per code)
+AUDC  0  set to 1                  period   1  ones   1  Q steps/clock 1/1  lead-in <=  5  OK  1
+AUDC  1  4 bit poly                period  15  ones   8  Q steps/clock 465/465  lead-in <=  1  OK  000100110101111
+AUDC  2  div 15 -> 4 bit poly      period 465  ones 248  Q steps/clock 30/465  lead-in <= 18  OK  0000000000000000000000000000000000000000...
+AUDC  3  5 bit poly -> 4 bit poly  period 465  ones 248  Q steps/clock 240/465  lead-in <=  6  OK  0000001110011000010011111100000000001000...
+AUDC  4  div 2 : pure tone         period   2  ones   1  Q steps/clock 20/20  lead-in <=  3  OK  01
+AUDC  5  div 2 : pure tone         period   2  ones   1  Q steps/clock 62/62  lead-in <=  3  OK  01
+AUDC  6  div 31 : pure tone        period  31  ones  18  Q steps/clock 2/31  lead-in <= 49  OK  0000000000000111111111111111111
+         2 output cycles depending on the start state (each passes): 18 ones / 13 zeros; 13 ones / 18 zeros
+AUDC  7  5 bit poly -> div 2       period  31  ones  16  Q steps/clock 16/31  lead-in <= 11  OK  0111010100001001011001111100011
+         2 output cycles depending on the start state (each passes): 16 ones / 15 zeros; 15 ones / 16 zeros
+AUDC  8  9 bit poly (white noise)  period 511  ones 256  Q steps/clock 511/511  lead-in <=  1  OK  0000000010000100011000010011100101010110...
+AUDC  9  5 bit poly                period  31  ones  16  Q steps/clock 31/31  lead-in <=  5  OK  0000100101100111110001101110101
+AUDC 10  div 31 : pure tone        period  31  ones  18  Q steps/clock 2/31  lead-in <= 62  OK  0000000000000111111111111111111
+AUDC 11  set last 4 bits to 1      period   1  ones   1  Q steps/clock 16/31  lead-in <= 12  OK  1
+AUDC 12  div 6 : pure tone         period   6  ones   3  Q steps/clock 60/60  lead-in <=  3  OK  000111
+AUDC 13  div 6 : pure tone         period   6  ones   3  Q steps/clock 186/186  lead-in <=  3  OK  000111
+AUDC 14  div 93 : pure tone        period  93  ones  49  Q steps/clock 6/93  lead-in <= 49  OK  0000000000000000000000000000000000000000...
+         2 output cycles depending on the start state (each passes): 49 ones / 44 zeros; 44 ones / 49 zeros
+AUDC 15  5 bit poly div 6          period  93  ones  47  Q steps/clock 48/93  lead-in <= 11  OK  0000001111100000011110000011111111110000...
+         2 output cycles depending on the start state (each passes): 47 ones / 46 zeros; 46 ones / 47 zeros
+# closure failures: 0 of 16 codes
+# variant: #66 non-inverting Q chain: 11 of 16 codes fail
+# variant: AUDC upper output = complement (pol 1): 16 of 16 codes fail
+# variant: Q chain steps on G2 = 1 (qclk 1): 16 of 16 codes fail
+# colour-clock event model vs step model (16 codes x AUDF 0,1,5,31, 600 steps): 0 differences
+# RSYNC in cycle c = 0..75: 34 of 76 give a doubled A-phi1; double A-phi2 or state difference from dropping the duplicate: 0
+# AUDC 4, AUDF 0 from reset: s9 changes at CLK [380, 496, 608, 724, 836] (CLK from the first origin after rst; line L = 228L..228L+227)
+# AUDC 4, AUDF 1 from reset: s9 changes at CLK [836] (CLK from the first origin after rst; line L = 228L..228L+227)
