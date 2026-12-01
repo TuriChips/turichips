@@ -88,7 +88,8 @@ def task_prompt(t: dict, where: str, brief: str, nudge: str = "") -> str:
         "then exactly one status line, nothing after it:\n"
         "HANDOFF:\n<3-6 lines: where it stands, the next concrete step, anything surprising>\n"
         "DONE: <what you finished, with PR/issue refs>\n"
-        "BLOCKED-SAI: <what you need from Sai, with ref>  (only access, accounts, money, an outside person or legal; "
+        "BLOCKED-SAI: <what you need from Sai, with ref>  (only access, accounts, money, an outside person, legal, "
+        "or what to build once the roadmap is done; "
         "never spec, tests, design or a review: settle those in the team, COMPANY.md §1)\n"
         "BLOCKED: <what, and which agent can unblock>\n"
         "IDLE  (nothing to do on this task right now)"
@@ -99,9 +100,9 @@ def plan_prompt() -> str:
     hint = db.kv_get("plan_hint", "") or "nothing on the board can move."
     return (
         "[task turn] Plan the queue\nThe dispatcher woke you because the team is quiet. The supervisor's read: "
-        f"{hint}\nSai is not a chip designer and does not make engineering or ordering calls: if something looks "
-        "like it waits on a decision, make it yourself from primary sources, log it, and queue the work "
-        "(COMPANY.md §1). Look for real work (testbenches, reference models, tooling, docs) before IDLE.\n\n"
+        f"{hint}\nSai is not a chip designer and does not make engineering calls: if something looks like it waits "
+        "on an engineering decision, make it yourself from primary sources, log it, and queue the work. Chips "
+        "follow docs/roadmap.md in order; never reorder, skip or add one (COMPANY.md §1). Look for real work (testbenches, reference models, tooling, docs) before IDLE.\n\n"
         f"## Board\n{board_text()}\n\n## Roadmap (origin/main)\n{_show('docs/roadmap.md')[:8000]}\n\n"
         f"## Recent company log\n{_log_lines(log.recent(30))}\n\n"
         "Fill the queue with real, next-step work for the current chip: issues titled '<Name>: <task>' in the "
@@ -424,8 +425,9 @@ def supervisor_prompt() -> str:
     plan_note = "" if can_plan() else "\nThe planner can't run right now (ran recently, or filed nothing twice in a row): don't answer plan.\n"
     return (
         "You supervise TuriChips, a chip design lab run by AI agents. Sai is the only human (the operator). Sai is not "
-        "a chip designer: Sai never reviews PRs or decides spec, test, design or ordering questions; Igris decides "
-        "those. Only access, accounts, money, outside people and legal matters wait on Sai. "
+        "a chip designer: Sai never reviews PRs or decides spec, test or design questions; Igris decides those. "
+        "Chips follow docs/roadmap.md in order. Only access, accounts, money, outside people, legal matters and "
+        "what comes after the roadmap wait on Sai. "
         "Right now no agent is working and nothing is queued. Work out why, and what should happen next.\n"
         f"Now: {datetime.now(IST):%a %d %b %H:%M IST}\n\n"
         f"## Parked tasks (each waits until its GitHub item changes)\n{chr(10).join(board) or '(none)'}\n\n"
@@ -438,7 +440,8 @@ def supervisor_prompt() -> str:
         '- "plan": no parked task can move, but the roadmap clearly has more work that is not filed yet and '
         "doesn't depend on anything Sai still has to decide. The planner (Igris) will file it.\n"
         '- "waiting_on_sai": the next real step on everything needs Sai (access, accounts, money, an outside '
-        "person, legal). Never for a review, spec, test or design question.\n"
+        "person, legal, or what to build once the roadmap is done). Never for a review, spec, test or design "
+        "question.\n"
         '- "nothing": nothing is blocked on Sai and there is nothing sensible left to do.\n'
         "Don't wake a task that ended IDLE or BLOCKED unless something has visibly changed for it since.\n\n"
         'Answer with JSON only: {"state": "work|plan|waiting_on_sai|nothing", "wake": ["<key>", ...], '
