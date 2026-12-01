@@ -1,6 +1,6 @@
-# Spec: Atari 2600 (TIA + RIOT), Chip #5: draft v0.2, not normative
+# Spec: Atari 2600 (TIA + RIOT), Chip #5: v1
 
-Status: **draft.** Nothing here is normative until Sai signs off. Lines marked **[check]** still need a page (or a schematic zone) confirmed in §10. Choices that are ours, not Atari's or MOS's, are marked *Decision*. §3 lists the ones Sai rules on. Written by Igris for turichips#48. After sign-off it moves to `TuriChips/chip-2600` (repo to create), the same way the Z80 spec did.
+Status: **v1, normative once Beru approves** (COMPANY.md §1, 2026-12-01: Sai sets direction only; spec changes are approved by Beru). Lines marked **[check]** are behaviours no primary source settled. They stay marked unverified here and go under the README's "Not done"; they don't block the build. Choices that are ours, not Atari's or MOS's, are marked *Decision*. §3 records the rulings (Sai, 2026-11-26). Written by Igris for turichips#48. The copy in `TuriChips/chip-2600` is kept in sync.
 
 ## 1. Scope and sources
 
@@ -22,7 +22,7 @@ And around them, for tests and the demo only:
 - **MVT**: the `missingno-vcs-tests` suite (§9). Each test's header states one behaviour, and the self-test verdicts were verified on a real console.
 - Emulators (Stella, Gopher2600; both GPL) are not read for behaviour. Rule 9: no copied code.
 
-**The rule when sources disagree.** LD rev E governs the TIA's colour-clock behaviour, RIOT DS governs the 6532, and SPG governs register meanings. A third-party test that disagrees with LD is a finding for Sai, like the Z80's zexdoc flag rows. It is never patched around silently.
+**The rule when sources disagree.** LD rev E governs the TIA's colour-clock behaviour, RIOT DS governs the 6532, and SPG governs register meanings. A third-party test that disagrees with LD is a finding Igris settles from primary sources per COMPANY.md §1 and records here (unsettled: [check] and README "Not done"), like the Z80's zexdoc flag rows. It is never patched around silently.
 
 **Scope proposals** (rulings in §3):
 - NTSC TIA only. PAL and SECAM TIAs are different parts. SPG p.16 covers only their software side.
@@ -34,7 +34,7 @@ And around them, for tests and the demo only:
 ## 2. Pins
 
 ### 2.1 TIA (top module `tia`)
-Package pads from LD (the pad boxes carry pad numbers), read from the 2048-px scans. **[check]** each against the 400-dpi set before sign-off.
+Package pads from LD (the pad boxes carry pad numbers), read from the 2048-px scans. **[check]** each against the 400-dpi set.
 
 | Port | Dir | Width | Pad | Meaning |
 |------|-----|-------|-----|---------|
@@ -76,9 +76,9 @@ Not modelled: DEL 10 (colour delay adjust), VCC 20, VSS 1.
 ### 2.3 System (top module `a2600`, testbench-facing, not synthesised as "the chip")
 `clk` (as TIA), `rst`, the cartridge port (`cart_a[11:0]`, `cart_d[7:0]`; ROM content loaded by the testbench), `swcha_in[7:0]` (joysticks, idle = 1), `swchb_in[7:0]` (console switches), `inpt[5:0]`, the TIA video and audio outputs, and debug taps of the CPU bus (`a[12:0]`, `d`, `rw`) for C-tests.
 
-## 3. Decisions for Sai
+## 3. Decisions (ruled)
 
-**Ruled 2026-11-26 (Sai, #needs-sai: "approve all from my end"):** option (a), the recommended one, on D1–D10, and the hardware result on PA7 (§7.4: a polarity change does not set the flag, per MVT `riot/pa7-polarity`). Igris recorded this reading of "approve all"; Sai can overrule any item. The spec stays draft v0.2 until the remaining **[check]** items in §10 are closed.
+**Ruled 2026-11-26 (Sai, #needs-sai: "approve all from my end"):** option (a), the recommended one, on D1–D10, and the hardware result on PA7 (§7.4: a polarity change does not set the flag, per MVT `riot/pa7-polarity`). Igris recorded this reading of "approve all"; Sai can overrule any item. This is v1 from Beru's approval of #83; residual **[check]**s are as in the header. Option (a) on D8 and D10 is unchanged: only who handles a finding changed (Igris, per COMPANY.md §1).
 
 Each one needed a ruling before v1. My recommendation is listed first.
 
@@ -91,9 +91,9 @@ Each one needed a ruling before v1. My recommendation is listed first.
 | D5 | Audio | **(a)** In scope. `audN` = AUDVN when the channel's output bit is 1, else 0, sampled at the audio clock. Checked by directed tests and Beru's model, since the acceptance suite has no audio tests. The demo also writes a WAV. (b) Out of scope: AUDxx registers latch and do nothing | §6.10 |
 | D6 | Undocumented opcodes in the test ROMs. dasm's `macro.h` v1.11, which every MVT ROM includes, emits **LXA #0** (`$AB`) in `CLEAN_START` and **NOP zp** (`$04`) in `SLEEP n` for odd n, unless `NO_ILLEGAL_OPCODES` is defined. chip-6502 doesn't implement either | **(a)** Add to the core copy exactly `$04` (3 cycles: opcode, operand, read of the zero-page address, no register or flag change) and `$AB` with operand `$00` (A = X = 0, N = 0, Z = 1; other operands unspecified). Then the ROMs run as built and verified on hardware. Before ruling, scan the assembled binaries for any other undocumented opcode (Homer). (b) Assemble with `-DNO_ILLEGAL_OPCODES`. `bit VSYNC` then changes N, V and Z, and init takes 2 more cycles, so every test must be shown to be insensitive to that. (c) Drop the affected tests | §9, core copy |
 | D7 | Power-on state | **(a)** `rst` puts every TIA latch and counter in one listed state (§5). Beru's random runs also start from random OSC÷3 and H-phase alignments, random object counters, and a random RIOT timer value and prescaler phase (§2.2 leaves them unreset), so that no acceptance result depends on one alignment. The hardware has no reset, and its phases at power-on are arbitrary | §5 |
-| D8 | Which TIA | **(a)** LD rev E as drawn. Known revision differences (late-HMOVE behaviour varies between TIA revisions, per Stella issue #246) are out of scope. An MVT test that needs another revision's behaviour is a finding for Sai, not a design change | §1, §6 |
+| D8 | Which TIA | **(a)** LD rev E as drawn. Known revision differences (late-HMOVE behaviour varies between TIA revisions, per Stella issue #246) are out of scope. An MVT test that needs another revision's behaviour is a finding Igris settles from primary sources (COMPANY.md §1), not a design change | §1, §6 |
 | D9 | Cartridge | **(a)** 4 KB (and 2 KB mirrored) ROM, no bank switching. MVT `cartridge/` (46 tests of mappers, DPC, Supercharger) is out of scope | §8, §9 |
-| D10 | PAL arbiter. MVT's self-test verdicts were verified on an Australian **PAL** console (July 2026), but we model the NTSC TIA (§1). The self-tests are used as arbiters on the assumption that the PAL and NTSC TIA's colour-clock logic match, apart from line count and colour encoding, which the TIA doesn't count or check anyway | **(a)** Accept the assumption for self-tests and screenshots. A disagreement with LD that traces to PAL/NTSC is a finding for Sai. (b) Use MVT only for tests that are timing-independent of the TIA variant, with Beru's model as arbiter for the rest | §7.2, §7.4, §9 |
+| D10 | PAL arbiter. MVT's self-test verdicts were verified on an Australian **PAL** console (July 2026), but we model the NTSC TIA (§1). The self-tests are used as arbiters on the assumption that the PAL and NTSC TIA's colour-clock logic match, apart from line count and colour encoding, which the TIA doesn't count or check anyway | **(a)** Accept the assumption for self-tests and screenshots. A disagreement with LD that traces to PAL/NTSC is a finding Igris settles from primary sources (COMPANY.md §1); unsettled: [check] and README "Not done". (b) Use MVT only for tests that are timing-independent of the TIA variant, with Beru's model as arbiter for the rest | §7.2, §7.4, §9 |
 
 ## 4. Clocks and timing
 
@@ -294,7 +294,7 @@ Each one needed a ruling before v1. My recommendation is listed first.
   - **SCORE, left half:** a PF pixel is recoloured to COLUP0 and wins over P1 and M1 (G0 enters Sel P0 before Sel P1 is tried), so PF is drawn above P1/M1 there. P0 and M0 still win over it. **Right half:** G1 enters Sel P1, so PF takes COLUP1 and is drawn below P0/M0. This differs from the normal order (P1 > PF) on the left half only. A reference model that keeps P1 above PF under SCORE is wrong.
   - **Which BLANK resets H** is **[check: LD s5 H latch reset input]**. If it is the combined `blk` (§6.2) and VBLANK ends after CNTD on a line, H stays 0 for the rest of that line (right half in COLUP0 terms). If it is HBLANK alone, the right half behaves as above. The text above takes HBLANK.
   - The half switch happens at CNTD (pixel 80) and is reset by HBLANK [check], so SCORE's left half covers pixels 0–79.
-- MVT `tia-render/score-mode` and `pf-priority` remain the screenshot checks. A disagreement is a finding for Sai (§1).
+- MVT `tia-render/score-mode` and `pf-priority` remain the screenshot checks. A disagreement is a finding Igris settles per COMPANY.md §1 (§1 rule above).
 - Outputs per colour clock (D4): `lum` = D3–D1 and `col` = D7–D4 of the selected register, both 0 while `blk` = 1. Colour code 0 = no colour, 1 = gold (same phase as burst), 2–15 around the wheel (SPG p.27).
 
 ### 6.10 Audio (D5; SPG pp.10, 27–28, 42–43; LD s4)
@@ -351,7 +351,7 @@ An active transition on PA7 sets the PA7 flag, "even if the pin is being used as
 - **Bus residue** (*Decision*, proposed): the data bus has no pull-ups, so the model's bus holds the last value any chip or the CPU drove, per bit. A read cycle takes the TIA-driven bits from the TIA and every other bit from the residue (MVT `cpu/floating-bus`, `open-bus`, `partial-drive`).
 - Idle inputs: `swcha_in` = `$FF`, `inpt[5:0]` = 1, `swchb_in` = `$0B` (colour, no switch pressed, both difficulties B [check: SPG p.13 bits]).
 
-### 8.2 Behaviours to test (draft, C-tests for Titus, random for Beru)
+### 8.2 Behaviours to test (C-tests for Titus, random for Beru)
 - T1 HSync: 228-clock lines, the SHS/RHS/RCB/RHB/CNT/SHB colour clocks, `syn` and `blk` on every clock (§4.1, §6.2).
 - T2 Φ0 = OSC/3 and the Φ2 write edge alignment (§4.2).
 - T3 WSYNC: RDY low from the write to SHB, read-cycle-only halt; RSYNC.
@@ -373,9 +373,9 @@ An active transition on PA7 sets the PA7 flag, "even if the pin is being used as
    - **What it is**: one behaviour per ROM, each specified in its source header. "Verified on real hardware (an Australian PAL all-black unit, July 2026)". **Self-tests** write `$A5` (pass) or `$5A` (fail) to RAM `$80`, with the failing sub-check and its values at `$81`–`$83`. **Screenshot tests** compare one frame pixel-exact with `<test>_ntsc.png` (160 × 259, every line after the 3 VSYNC lines).
    - **In scope: 81 ROMs** (NTSC builds), 54 self-tests and 27 screenshot tests: `harness/` 2 (1 + 1), `cpu/` 7 (7 + 0), `riot/` 11 (11 + 0), `tia-render/` 15 (10 + 5), `tia-timing/` 30 (9 + 21), `collision/` 16 (16 + 0). All are 4 KB images at `$F000`.
    - **Out of scope**: `cartridge/` (46 ROMs: bank switching, DPC, Supercharger), per D9.
-   - **Caveats for Sai**:
+   - **Caveats**:
      (a) The NTSC reference PNGs are renders by the missingno emulator, aligned to captures from that PAL console. They are not NTSC hardware captures, and the console's TIA revision is unknown (D8). A screenshot mismatch where our design matches LD is a finding, not a failure to fix blindly.
-     (b) Building the ROMs needs **dasm** (GPL-2.0, a build tool, not shipped) and its `vcs.h`/`macro.h` (licence text in those headers **[check]**, Homer). Or use the prebuilt binaries in github.com/ajoneil/missingno (MIT): Homer proposes which, with both hashes recorded, as for zexdoc.
+     (b) Settled by Homer from the licence text; goes to Sai only if it turns out to be a legal question. Building the ROMs needs **dasm** (GPL-2.0, a build tool, not shipped) and its `vcs.h`/`macro.h` (licence text in those headers **[check]**, Homer). Or use the prebuilt binaries in github.com/ajoneil/missingno (MIT): Homer proposes which, with both hashes recorded, as for zexdoc.
      (c) D6: the ROMs as built contain `$AB` (LXA #0) and `$04` (NOP zp).
      (d) A screenshot needs a 7-bit code → RGB inverse map from the reference palette, and a rule for which frame is captured. Homer defines both from the MVT/missingno runner and records them in the runner.
    - **Not coverage**: `collision/reset-phase` passes at other strobe phases whatever the model does, so it isn't counted as evidence for object reset landing. T5 carries that. Its header skips `CLEAN_START` "on purpose". Per §4.2, Φ0 is line-locked from line 2 on whatever the power-on phase, so that choice doesn't change the CPU-to-line phase. The test still runs and must pass.
