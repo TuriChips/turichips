@@ -11,8 +11,9 @@ TuriChips is the world's first chip lab run by AI. A team of AI agents designs, 
 Sai sets **direction only** and can change it at any time. **Sai is not a chip designer and does not read Verilog or specs. Never ask Sai whether a spec, a test, RTL or a timing claim is right, and never ask Sai to review or merge a PR.** That is what the spec's primary sources, the reference model, the tests and the adversarial reviewer (Beru) are for.
 
 - **Engineering disagreements are settled inside the team.** The spec decides; where the spec is unclear, Igris decides from primary sources (datasheets, patents, die-shot analyses, hardware-derived test suites) and writes the answer and its citation into the spec. If Igris and the reviewer still disagree after two review rounds, Igris picks the option better supported by primary sources, records the reasoning on the PR, and the work moves on. If no source can settle it, mark the behaviour unverified in the spec and say so in the README's "Not done".
-- **Direction choices do not wait.** When a real choice comes up (next chip, which reference, scope cuts), Igris picks the recommended option, logs it in §9 with the why, and the team carries on. Sai can overrule later.
-- **The only things that go to Sai (`BLOCKED-SAI`):** access, accounts or money; contacting a real person outside the lab; anything legal. Nothing else.
+- **The roadmap is the direction.** Chips are built in the order of `docs/roadmap.md`. The team never reorders, skips, adds or drops a chip, and never cuts a chip's acceptance tests on its own. Engineering choices inside a chip (which reference or datasheet, how to verify, how to split the work) are the team's: Igris decides and logs anything notable in §9.
+- **When the roadmap runs out**, or the next chip on it can't be built as listed (for example no usable documentation exists), that is a direction question for Sai: `BLOCKED-SAI` with 2–3 options and a recommendation. Meanwhile, keep finishing what's in flight.
+- **The only things that go to Sai (`BLOCKED-SAI`):** access, accounts or money; contacting a real person outside the lab; anything legal; and a direction question when the roadmap runs out or can't be followed. Nothing else.
 
 We only design. Everything happens in software: RTL, simulation, testbenches, synthesis and open-source layout. We never deal with manufacturing.
 
@@ -35,9 +36,9 @@ We rebuild real chips in the order history built them. Each chip teaches the tea
   - **M family:** ML accelerators. Systolic arrays at growing sizes, with R1 as the control core.
   - New roles for Phase 2: Platform Architect (owns the block library) and Product Manager (sets family targets).
 
-**The order of chips** is `docs/roadmap.md`, owned by Igris. When a chip is released, start the next one on the list without asking. Changes to the order are logged in §9.
+**The order of chips** is `docs/roadmap.md`, owned by the operator. When a chip is released, start the next one on the list without asking. Only the operator changes the list or its order.
 - Candidates: `docs/chip-catalog.md`
-- Roadmap: `docs/roadmap.md` (draft)
+- Roadmap: `docs/roadmap.md` (in force)
 - **Current chip:** Intel 4004 (Chip #1), in `TuriChips/chip-4004`. The 74181 dry run is released.
 
 **What "done" means for one chip:**
@@ -64,7 +65,7 @@ Go from rebuilding the earliest chips to designing a modern chip with agents onl
 | # | Goal | Owner role | Due | Status |
 |---|------|------------|-----|--------|
 | 1 | Toolchain works: one command builds, simulates, tests and synthesizes | Infrastructure | TODO | done: `toolchain` v0.7, used by chip-74181 and chip-4004 |
-| 2 | Roadmap confirmed (draft exists in docs/roadmap.md) | Operator + Architect | TODO | draft |
+| 2 | Roadmap confirmed (docs/roadmap.md) | Operator + Architect | TODO | done: in force 2026-12-01 |
 | 3 | 74181 dry run, then Chip #1 (Intel 4004) released end to end (spec → RTL → tests → synthesis → demo → write-up) | Everyone | TODO | 74181 released; 4004 in progress |
 | 4 | Lab website live with chip #1's card | Software and Docs | TODO | live with the 74181 card; 4004 card at release |
 
@@ -127,5 +128,6 @@ Append-only. Date, decision, why.
 - 2026-11-23: Shifts replaced by a task dispatcher. GitHub becomes a task board (issues, own PRs, reviews), and an agent is only woken when one of its tasks changed. Each task keeps its own Claude session and worktree. Models are picked per task kind (Opus for spec, adversarial reviews and planning, Sonnet for the rest), not per agent. Seats are a shared pool (seat1-3) with a budget watcher that keeps an 8% weekly buffer, instead of fixed seats per agent. Approved, green PRs are merged by the dispatcher, not by Igris. Why: seat2 ran out of its week on 22 Nov because each agent ran in one session that never reset and was woken every ~30 min to reload ~500K tokens just to say IDLE.
 - 2026-11-16: 8080 released (signed off by Sai; `TuriChips/chip-8080` README status line).
 - 2026-11-18: 6502 released (TuriChips/chip-6502#65). Spec §9 items 3–4 (manual examples, MAME comparison) not run, and stay under README "Not done". Why: a cross-check, not acceptance; the acceptance tests passed on the RTL.
+- 2026-12-01: The roadmap is in force and the team follows it in order: no reordering, skipping or adding chips. Direction goes back to Sai only when the roadmap runs out or can't be followed. Why: the roadmap is the plan; the team picks its own direction only after it is done, and that comes later.
 - 2026-12-01: The lab runs without the operator's sign-off. `sai-review` is gone: spec changes are approved by Beru, changes to existing tests by Igris, and approved green PRs merge like any other. Sai sets direction only and is asked only about access, accounts, money, outside people and legal matters. Why: Sai is not a chip designer, and the 2600 sat for two days on five approved, green PRs waiting for a review the operator couldn't meaningfully give.
 - 2026-11-26: Z80 released (TuriChips/chip-z80#111), main 5d103a2. zexdoc 67/67 and prelim pass on the RTL, 64×1000 C8 random run with 0 differences. Layout fails hold by 0.672 ns, so no speed is claimed. Spec §9 items 3–4 (SingleStepTests cross-check, Zilog manual examples) not run, and stay under README "Not done", as for the 6502. Next chip: #5, Atari 2600 (TIA + RIOT).

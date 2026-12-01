@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: **in force**, owned by Igris. The operator can change it at any time; changes are logged in COMPANY.md §9. Chip details live in `docs/chip-catalog.md`.
+Status: **in force**, owned by the operator. The team follows it in order and never changes it; only the operator reorders, adds or drops chips (logged in COMPANY.md §9). Chip details live in `docs/chip-catalog.md`.
 
 The lab runs in two phases:
 1. **Phase 1: Historic rebuilds.** Rebuild real chips in the order history made them, to learn what each generation learned.
@@ -42,7 +42,7 @@ No dates or deadlines for chips 1–4 (operator, 2026-11-13).
 | 16 | MIPS R10000 (simplified) | 1996 | CPU | Out-of-order. **Direct prep for R5.** |
 | 17 | 3dfx Voodoo Graphics | 1996 | Graphics | Texture-mapped 3D. |
 
-Optional, if time allows: Z80 → Sega Master System, ARM7TDMI → Game Boy Advance, 8087 floating point, Pentium.
+Optional, only if the operator says so: Z80 → Sega Master System, ARM7TDMI → Game Boy Advance, 8087 floating point, Pentium.
 
 ## Phase 2: Our own designs, in families (~mid 2027 → Nov 2027)
 
