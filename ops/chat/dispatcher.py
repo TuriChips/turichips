@@ -476,7 +476,11 @@ async def check(now: float):
     db.kv_set("check_gap", str(min(gap * 2, DISPATCH["check_max_seconds"])))
     d = await ask_json(supervisor_prompt())
     if not isinstance(d, dict):
-        log.append("dispatcher", "check-failed", "supervisor gave no usable answer; trying again later")
+        # A failed call isn't a check that led nowhere: don't back off for it, try again in 5 minutes.
+        db.kv_set("check_gap", str(gap))
+        db.kv_set("next_check_at", str(now + 5 * 60))
+        log.append("dispatcher", "check-failed", "supervisor gave no usable answer (reason in the journal); "
+                   "trying again in 5 min")
         return
     state, why = str(d.get("state", "")), str(d.get("why", ""))[:400]
     waiting = {t["key"]: t for t in log.tasks(("waiting",))}
