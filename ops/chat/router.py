@@ -52,12 +52,16 @@ async def ask_json(prompt: str, timeout: int = 120) -> dict | None:
     await wait_turn()
     proc = await asyncio.create_subprocess_exec(
         CLAUDE, "-p", prompt, "--model", MODEL, "--output-format", "json", "--max-turns", "1",
-        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL, cwd="/tmp")
+        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, cwd="/tmp")
+    out = err = b""
     try:
-        out, _ = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+        out, err = await asyncio.wait_for(proc.communicate(), timeout=timeout)
         result = json.loads(out).get("result", "")
         return json.loads(re.search(r"\{.*\}", result, re.S).group(0))
-    except Exception:
+    except Exception as e:
         if proc.returncode is None:
             proc.kill()
+        # Say why in the journal: a silent None once hid a supervisor that failed for hours.
+        print(f"ask_json failed ({type(e).__name__}: {e}); rc={proc.returncode} "
+              f"stdout={out[-400:]!r} stderr={err[-400:]!r}", flush=True)
         return None
