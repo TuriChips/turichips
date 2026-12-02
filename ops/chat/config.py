@@ -28,9 +28,11 @@ DISPATCH = {
     # whether work can move, the queue needs planning, or everything is waiting on Sai.
     "quiet_grace_seconds": 10 * 60,  # nothing running or ready for this long: the team is quiet, check why
     "check_min_seconds": 15 * 60,    # gap after a check that led nowhere; doubles each time...
-    "check_max_seconds": 4 * 3600,   # ...up to this. Any DONE resets it.
-    "max_nudges": 2,                 # the supervisor may wake one task this often in a row without a DONE
-    "planner_idle_limit": 2,         # planner turns in a row that filed nothing: stop planning, tell Sai
+    "check_max_seconds": 2 * 3600,   # ...up to this. Any DONE resets it.
+    "parked_recheck_seconds": 2 * 3600,  # a parked company (idle / waiting_on_sai) still looks again this often
+    "max_nudges": 2,                 # the supervisor may wake one task this often in a row without a DONE...
+    "planner_idle_limit": 2,         # ...and the planner may come back empty this often in a row...
+    "retry_after_seconds": 6 * 3600,  # ...then both rest this long and get tried again. Nothing stops for good.
     "stall_seconds": 20 * 60,        # no output from a running turn for this long: warn in #needs-sai (never kill)
     "task_timeout_seconds": 6 * 3600,  # safety net only; long-horizon turns are the point
 }
