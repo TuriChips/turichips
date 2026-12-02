@@ -6,7 +6,8 @@ Loop (every POLL seconds):
    persona, each on the seat seats.pick() gives it. Nothing ready means no Claude run at all.
 3. Company state (see "Company state" below): when nothing has run or been ready for a while, one cheap Haiku
    call (the supervisor) looks at the board and decides: wake tasks that can move, queue the planner (Igris),
-   or park in WAITING_ON_SAI, where no LLM runs at all until Sai speaks or GitHub moves.
+   or park in WAITING_ON_SAI / IDLE, which looks again every parked_recheck (one Haiku call) until Sai speaks or
+   GitHub moves. Nothing stops for good: the company has to keep working without Sai.
 
 A task turn gets: the persona (company docs, rules, role file), the playbook for its kind, a brief read from GitHub
 just now, its last handoff and the company-log slice for its ref. It runs in the task's own worktree and keeps the
@@ -292,10 +293,24 @@ async def merge(pr):
         log.append("dispatcher", "merge-failed", f"{pr['ref']}: {out}", repo=pr["repo"], ref=pr["ref"])
 
 
+def planner_spent() -> bool:
+    """The planner came back empty planner_idle_limit times in a row, and hasn't rested retry_after since."""
+    since = time.time() - float(db.kv_get("planner_last", "0") or 0)
+    return (int(db.kv_get("planner_idle", "0") or 0) >= DISPATCH["planner_idle_limit"]
+            and since < DISPATCH["retry_after_seconds"])
+
+
+def nudges(key: str) -> int:
+    """Wakes without a DONE. The count expires after retry_after, so a parked task is never written off."""
+    if time.time() - float(db.kv_get(f"nudged_at:{key}", "0") or 0) >= DISPATCH["retry_after_seconds"]:
+        return 0
+    return int(db.kv_get(f"nudges:{key}", "0") or 0)
+
+
 def can_plan() -> bool:
     if time.time() - float(db.kv_get("planner_last", "0") or 0) < DISPATCH["planner_gap_seconds"]:
         return False
-    if int(db.kv_get("planner_idle", "0") or 0) >= DISPATCH["planner_idle_limit"]:
+    if planner_spent():
         return False
     t = log.task(f"{PLANNER}:plan")
     return not (t and t["status"] in ("ready", "running"))
@@ -322,12 +337,14 @@ def queue_plan(why: str):
 #                     work            -> wake the waiting tasks that can move           -> working
 #                     plan            -> queue the planner (Igris)                      -> working
 #                     waiting_on_sai  -> post the asks to #needs-sai once               -> waiting_on_sai
-#                     nothing         -> roadmap is empty, tell Sai                     -> idle
-#   waiting_on_sai  parked: no LLM at all. Leaves when Sai speaks (on_sai) or GitHub wakes a task.
+#                     nothing         -> planner first; if it's spent too, tell Sai     -> idle
+#   waiting_on_sai  parked: no task turns. Leaves when Sai speaks (on_sai), GitHub wakes a task, or the
+#                   re-check every parked_recheck finds work.
 #   idle            like waiting_on_sai, for "nothing left to do". Same exits.
 #
-# Guards against the old IDLE-burn: a check that leads nowhere doubles the gap to the next one (15 min .. 4 h);
-# any DONE resets it. The supervisor can wake one task at most max_nudges times in a row without a DONE.
+# Guards against the old IDLE-burn: a check that leads nowhere doubles the gap to the next one (15 min .. 2 h);
+# any DONE resets it. The supervisor can wake one task at most max_nudges times in a row without a DONE, and the
+# planner may come back empty planner_idle_limit times; both rest retry_after and are then tried again.
 PARKED = ("waiting_on_sai", "idle")
 
 
@@ -395,7 +412,9 @@ async def supervise():
     if company_state() == "working":                # the last turn just ended: start counting quiet time
         db.kv_set("quiet_since", "0")
         set_state("quiet", "nothing running or ready")
-    if company_state() in PARKED:                   # zero LLM until Sai speaks or GitHub wakes a task
+    if company_state() in PARKED:                   # parked: one cheap look every parked_recheck, never zero forever
+        if now >= float(db.kv_get("next_check_at", "0") or 0):
+            await check(now)
         return
     quiet_since = float(db.kv_get("quiet_since", "0") or 0)
     if not quiet_since:
@@ -415,11 +434,11 @@ def _status_line(t) -> str:
 def supervisor_prompt() -> str:
     board = []
     for t in log.tasks(("waiting",)):
-        nudges = int(db.kv_get(f"nudges:{t['key']}", "0") or 0)
+        n = nudges(t["key"])
         board.append(f"- key={t['key']} · {AGENTS[t['owner']]['name']} · {TASK_KINDS[t['kind']]['label']} "
                      f"{t['ref'] or ''} {t['title']}\n  last result: {_status_line(t)}\n"
                      f"  handoff: {(t['handoff'] or '(none)')[:500]}"
-                     + ("\n  (already woken twice with no progress: don't pick it)" if nudges >= DISPATCH["max_nudges"] else ""))
+                     + ("\n  (already woken twice with no progress: don't pick it)" if n >= DISPATCH["max_nudges"] else ""))
     sai_said = "\n".join(f"- {datetime.fromtimestamp(e['ts'], IST):%d %b %H:%M}: {e['summary'][:300]}"
                          for e in log.by_kind("sai", 6)) or "(nothing recent)"
     plan_note = "" if can_plan() else "\nThe planner can't run right now (ran recently, or filed nothing twice in a row): don't answer plan.\n"
@@ -442,7 +461,9 @@ def supervisor_prompt() -> str:
         '- "waiting_on_sai": the next real step on everything needs Sai (access, accounts, money, an outside '
         "person, legal, or what to build once the roadmap is done). Never for a review, spec, test or design "
         "question.\n"
-        '- "nothing": nothing is blocked on Sai and there is nothing sensible left to do.\n'
+        '- "nothing": nothing is blocked on Sai and there is nothing sensible left to do. Never while the current '
+        "roadmap chip is unreleased: an empty board with an unreleased chip means the next work isn't filed yet, "
+        'so answer "plan".\n'
         "Don't wake a task that ended IDLE or BLOCKED unless something has visibly changed for it since.\n\n"
         'Answer with JSON only: {"state": "work|plan|waiting_on_sai|nothing", "wake": ["<key>", ...], '
         '"sai": ["<one line per thing only Sai can do, with its ref>"], "why": "<one sentence>"}'
@@ -459,19 +480,21 @@ async def check(now: float):
         return
     state, why = str(d.get("state", "")), str(d.get("why", ""))[:400]
     waiting = {t["key"]: t for t in log.tasks(("waiting",))}
-    wake = [k for k in d.get("wake") or []
-            if k in waiting and int(db.kv_get(f"nudges:{k}", "0") or 0) < DISPATCH["max_nudges"]]
+    wake = [k for k in d.get("wake") or [] if k in waiting and nudges(k) < DISPATCH["max_nudges"]]
     log.append("dispatcher", "check", f"{state}: {why} (wake {', '.join(wake) or 'none'})")
+    recheck = f"I'll look again by myself in {DISPATCH['parked_recheck_seconds'] // 3600} h."
     if state == "work" and wake:
         for k in wake:
-            db.kv_set(f"nudges:{k}", str(int(db.kv_get(f"nudges:{k}", "0") or 0) + 1))
+            db.kv_set(f"nudges:{k}", str(nudges(k) + 1))
+            db.kv_set(f"nudged_at:{k}", str(now))
             db.kv_set(f"nudge:{k}", why)
             log.update(k, status="ready", next_at=0)
             log.append("dispatcher", "task-nudge", why, repo=waiting[k]["repo"], ref=waiting[k]["ref"],
                        actor=waiting[k]["owner"])
         set_state("working", f"supervisor woke {len(wake)} task(s): {why}")
         dispatch()
-    elif state in ("work", "plan") and can_plan():
+    elif state in ("work", "plan", "nothing") and can_plan():
+        # "nothing" goes to the planner first: Igris checks the roadmap before the company calls itself done.
         queue_plan(why)
         set_state("working", f"planner queued: {why}")
         dispatch()
@@ -481,14 +504,15 @@ async def check(now: float):
         if text != db.kv_get("sai_asks", ""):
             db.kv_set("sai_asks", text)
             db.add(NEEDS_SAI, SYSTEM["id"], f"⏸️ **The team is waiting on you.** Nothing else can move until:\n"
-                   f"{text}\nI won't spend anything until you reply here or something changes on GitHub.")
+                   f"{text}\nThe team starts again when you reply here or something changes on GitHub. {recheck}")
         set_state("waiting_on_sai", why)
-    elif state == "nothing" or (state == "plan" and int(db.kv_get("planner_idle", "0") or 0)
-                                >= DISPATCH["planner_idle_limit"]):
+        db.kv_set("next_check_at", str(now + DISPATCH["parked_recheck_seconds"]))
+    elif state == "nothing" or (state == "plan" and planner_spent()):
         if company_state() != "idle":
             db.add(NEEDS_SAI, SYSTEM["id"], f"💤 **The team has nothing to do** and nothing is waiting on you: "
-                   f"{why}\nTell us what's next (e.g. @igris) and we'll pick it up.")
+                   f"{why}\nTell us what's next (e.g. @igris) and we'll pick it up. {recheck}")
         set_state("idle", why)
+        db.kv_set("next_check_at", str(now + DISPATCH["parked_recheck_seconds"]))
     # else: work it can't wake yet (nudge cap) or a planner that ran recently: stay quiet, look again later
 
 
