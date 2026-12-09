@@ -39,7 +39,7 @@ We rebuild real chips in the order history built them. Each chip teaches the tea
 **The order of chips** is `docs/roadmap.md`, owned by the operator. When a chip is released, start the next one on the list without asking. Only the operator changes the list or its order.
 - Candidates: `docs/chip-catalog.md`
 - Roadmap: `docs/roadmap.md` (in force)
-- **Current chip:** Systolic array, H.T. Kung (Chip #6), in `TuriChips/chip-systolic`. Released: 74181 dry run, 4004, 8080, 6502, Z80, Atari 2600.
+- **Current chip:** Motorola 68000 (Chip #7), in `TuriChips/chip-68000`. Released: 74181 dry run, 4004, 8080, 6502, Z80, Atari 2600, systolic array.
 
 **What "done" means for one chip:**
 - Verilog (or the stack the spec names) for the full chip, in simulation only.
@@ -132,3 +132,5 @@ Append-only. Date, decision, why.
 - 2026-12-01: The lab runs without the operator's sign-off. `sai-review` is gone: spec changes are approved by Beru, changes to existing tests by Igris, and approved green PRs merge like any other. Sai sets direction only and is asked only about access, accounts, money, outside people and legal matters. Why: Sai is not a chip designer, and the 2600 sat for two days on five approved, green PRs waiting for a review the operator couldn't meaningfully give.
 - 2026-11-26: Z80 released (TuriChips/chip-z80#111), main 5d103a2. zexdoc 67/67 and prelim pass on the RTL, 64×1000 C8 random run with 0 differences. Layout fails hold by 0.672 ns, so no speed is claimed. Spec §9 items 3–4 (SingleStepTests cross-check, Zilog manual examples) not run, and stay under README "Not done", as for the 6502. Next chip: #5, Atari 2600 (TIA + RIOT).
 - 2026-12-08: Atari 2600 released (TuriChips/chip-2600#503), signed off by Igris under the 2026-12-01 rule, release set on main 5373b7b. MVT 81/81 (54 self-tests, 27 screenshots), SingleStepTests cross-check 0 differences in 1,520,048 tests, TIA random 0/50 and system random 0/200 seeds differing. Layout meets hold (+0.156 ns) at the tt corner only, so no speed is claimed. Open spec §10 `[check]`s stay unverified under README "Not done". Next chip: #6, systolic array (H.T. Kung), in `TuriChips/chip-systolic`.
+- 2026-12-08: Systolic array released (TuriChips/chip-systolic#24), signed off by Igris under the 2026-12-01 rule, on main 4655878 with CI green. AT1–AT4 pass (AT4: 360,820 `sa_linear` and 1,304,252 `sa_hex` checks, 0 failures against NumPy), R1 42/42 sizes with 0 differences, and all 14 mutants caught. Layout fails hold by 1.068 ns, so no speed is claimed. Next chip: #7, Motorola 68000, in `TuriChips/chip-68000`.
+- 2026-12-10: 68000 microcode split. Shift/rotate goes to Ada (chip-68000#48, new `gen_shift.py`, reviewed by Zura), and the rest stays with Zura (#6). Why: Zura was the only person writing microcode, and A1 stood at 75,282/317,500 with almost every failure an unimplemented form.
